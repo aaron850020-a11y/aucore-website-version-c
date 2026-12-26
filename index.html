@@ -757,7 +757,7 @@ details[open]::details-content{height:auto}
   <div class="stage" id="stage">
   <canvas id="core" role="img" aria-label="AuCore 硬币打开，Swap、Shield、Pay、奥创从中升起并环绕，随后合拢"></canvas>
   <div class="orb" aria-hidden="true"><span>Swap</span><span>Shield</span><span>Pay</span><span>奥创</span></div>
-  <div class="still" aria-hidden="true"><i class="o-coin"></i><i class="o-swap"></i><i class="o-shield"></i><i class="o-card"></i><i class="o-core"></i></div>
+  <div class="still" aria-hidden="true"><i class="o-coinh"></i><i class="o-swap"></i><i class="o-shield"></i><i class="o-card"></i><i class="o-core"></i></div>
   <main>
     <div class="copy">
       <h1><span class="l1">一核启航</span><span class="l2">万象可达</span></h1>
@@ -1193,10 +1193,11 @@ vec3 env(vec3 d){d=vec3(d.x,d.y*.93+d.z*.36,d.z*.93-d.y*.36);float up=d.y;vec3 c
 vec3 prism(float t){t=clamp(t,0.,1.)*7.;vec3 o=mix(vec3(.40,.90,.84),vec3(.16,.76,1.),clamp(t,0.,1.));o=mix(o,vec3(.49,.66,1.),clamp(t-1.,0.,1.));o=mix(o,vec3(.74,.62,1.),clamp(t-2.,0.,1.));o=mix(o,vec3(.96,.54,.98),clamp(t-3.,0.,1.));
  o=mix(o,vec3(1.,.60,.74),clamp(t-4.,0.,1.));o=mix(o,vec3(1.,.93,.52),clamp(t-5.,0.,1.));return mix(o,vec3(.56,.90,.60),clamp(t-6.,0.,1.));}
 vec3 steel(vec3 E){float b=dot(min(E,vec3(1.35)),vec3(.33));vec3 c=mix(vec3(.20,.27,.39),vec3(.56,.62,.73),ss(.14,.58,b));return mix(c,vec3(.97,.98,1.),ss(.62,1.12,b));}
-vec3 onyx(vec2 q,vec3 rf,float nv,vec3 E){
- float s=q.x*.60+q.y*.50+rf.x*.34+rf.y*.22+.10*sin(q.y*3.6-q.x*2.3+rf.z*2.),t=1.-abs(fract((.5+s*.6)*.5)*2.-1.),w=q.x*.42-q.y*.90+rf.y*.9+rf.x*.4;
- float st=exp(-pow((w-.18)/.085,2.))*.55+exp(-pow((w+.42)/.05,2.))*.42+exp(-pow((w-.62)/.04,2.))*.30;vec3 p=prism(t);
- return vec3(.030,.034,.062)+E*vec3(.075,.088,.130)+p*(.05+.55*pow(1.-nv,2.2)+.26*st)+vec3(.8,.9,1.)*st*.05;}
+/* 棱彩面：与「收益试算」的硬币同一套算法 */
+vec3 filmL(vec2 q,vec3 rf,float fr,vec3 E){
+ float s=q.x*.60+q.y*.50+rf.x*.34+rf.y*.22+.10*sin(q.y*3.6-q.x*2.3+rf.z*2.)+.05*sin(q.x*7.+q.y*5.)-.10,t=1.-abs(fract((.5+s*.60)*.5)*2.-1.),w=q.x*.42-q.y*.90+rf.y*.5;
+ float st=exp(-pow((w-.18)/.085,2.))*.55+exp(-pow((w+.42)/.05,2.))*.42+exp(-pow((w-.62)/.04,2.))*.30,l=dot(min(E,vec3(1.4)),vec3(.33));
+ vec3 h=pow(prism(t),vec3(1.18))*(.80+.26*l);h=mix(h,vec3(1.),st*.80);return h+E*(.05+.20*fr);}
 vec4 A=vec4(0.);
 void over(vec3 c,float a){a=clamp(a,0.,1.);A=vec4(c*a,a)+A*(1.-a);}
 void sprite(vec4 I,vec2 F,vec2 uv){
@@ -1230,7 +1231,7 @@ void main(){
    vec3 ln=n*M;float gr=h2(vec2(floor(lo.y*170.),floor(lo.x*7.)))-.5;vec3 nb=normalize(n+vec3(0.,gr*(m>.5&&m<1.5?.007:.030),0.)),rf=reflect(rd,nb);
    float nv=clamp(-dot(rd,nb),0.,1.),fr=pow(1.-nv,5.),ht=dot(lo.xy,vec2(.45,.6))+rf.x*.55+rf.y*.35;vec3 E=env(rf);
    if(m>2.5){vec3 lc=pow(texture2D(uCol,luv(lq)).rgb,vec3(1.6));col=lc*(.68+.55*E)+E*.12;}
-   else if(m>.5)col=onyx(lo.xy,rf,nv,E);
+   else if(m>.5){col=filmL(lo.xy,rf,fr,E);col=mix(col,col*vec3(.26,.31,.48),ss(-.060,-.004,e)*.88);}
    else{col=steel(E);col=mix(col,col*(.55+prism(.5+.5*sin(ht*2.6+.4))*.62),.16);
     /* 每道环上一段棱彩，和 LOGO 笔画两端一样 */
     if(h.y>.5){float a3=atan(lo.y,lo.x)-(h.y<1.5?.75:3.75),k=cos(a3),z=ss(.80,.93,k);vec3 pc=pow(prism(.5+a3*1.05+rf.x*.22+rf.y*.12),vec3(1.12))*(.78+.30*min(1.3,dot(E,vec3(.33))));pc=mix(pc,vec3(1.),.6*exp(-pow((a3+.12+rf.y*.2)/.05,2.)));col=mix(col,pc,z);}
@@ -1239,7 +1240,7 @@ void main(){
    /* 光芯打在环内侧与标识片边缘 */
    float dl=length(p);vec3 lt=mix(vec3(.22,.82,1.),vec3(.80,.55,1.),ss(.8,1.7,dl));if(h.y>.5)col+=lt*uGlow*max(0.,dot(n,-p)/dl)*1.15/(.45+dl*dl);else col+=vec3(.25,.80,1.)*uGlow*pow(1.-nv,2.2)*.85;
    col=mix(col,mix(vec3(.55,.95,1.),vec3(1.),.4),strip*clamp(uO*1.4-.15,0.,1.));
-   float cr=h.y<.5?ss(.700,.752,length(lo.xy)):1.;col+=vec3(.35,.85,1.)*(uGlow*(1.-uO)*.5*cr);col+=uFlash*vec3(.55,.75,1.)*(m>.5&&m<1.5?.10:.50);
+   float cr=h.y<.5?ss(.700,.752,length(lo.xy)):1.;col+=vec3(.35,.85,1.)*(uGlow*(1.-uO)*.5*cr);col+=uFlash*vec3(.55,.75,1.)*(m>.5&&m<1.5?.28:.50);
    col=col/(1.+max(col-1.,0.)*.82);}
  }
  for(int i=0;i<4;i++)if(uI[i].z<=zh)sprite(uI[i],uF[i],uv);
